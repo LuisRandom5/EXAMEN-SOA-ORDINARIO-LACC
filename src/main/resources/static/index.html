@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plataforma Unificada - UAV</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; padding: 20px; background-color: #f4f4f9; }
+        h1, h2 { color: #333; }
+        .container { max-width: 1200px; margin: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+        .module { background-color: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        input[type="text"], input[type="date"], input[type="number"] {
+            width: calc(100% - 22px); padding: 10px; margin-bottom: 10px; border: 1px solid #ccc; border-radius: 4px;
+        }
+        button {
+            padding: 10px 15px; border: none; background-color: #0056b3; color: white; border-radius: 4px; cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        button:hover { background-color: #004494; }
+        pre { background-color: #eee; padding: 10px; border-radius: 4px; white-space: pre-wrap; word-wrap: break-word; }
+        .results-header { font-weight: bold; margin-top: 15px; }
+    </style>
+</head>
+<body>
+
+    <h1 style="text-align: center;">Plataforma Unificada - Universidad Autónoma Veracruzana</h1>
+
+    <div class="container">
+        <!-- Módulo de Cursos (REST) -->
+        <div class="module">
+            <h2>Gestión Cursos (REST - Java)</h2>
+            <form id="form-curso">
+                <input type="hidden" id="curso-id">
+                <input type="text" id="curso-nombre" placeholder="Nombre del Curso" required><br>
+                <input type="date" id="curso-fecha" required><br>
+                <input type="number" id="curso-creditos" placeholder="Créditos" required><br>
+                <button type="submit">Registrar Curso</button>
+                <button type="button" id="btn-editar-curso" style="background-color: #ff8c00;">Editar Curso</button>
+            </form>
+            <div class="results-header">Cursos Actuales:</div>
+            <pre id="cursos-lista">Cargando...</pre>
+        </div>
+
+        <!-- Módulo de Alumnos (SOAP) -->
+        <div class="module">
+            <h2>Gestión Alumnos (SOAP - Python)</h2>
+            <form id="form-registrar-alumno">
+                <input type="text" id="alumno-nombre" placeholder="Nombre del Alumno" required><br>
+                <input type="text" id="alumno-matricula" placeholder="Matrícula" required><br>
+                <input type="text" id="alumno-carrera" placeholder="Carrera" required><br>
+                <button type="submit">Registrar Alumno</button>
+            </form>
+            <hr>
+            <form id="form-eliminar-alumnos">
+                <input type="text" id="eliminar-matriculas" placeholder="Matrículas a eliminar (separadas por coma)" required><br>
+                <button type="submit" style="background-color: #dc3545;">Eliminar Alumnos</button>
+            </form>
+            <div class="results-header">Respuesta SOAP:</div>
+            <pre id="soap-response">Esperando operación...</pre>
+        </div>
+    </div>
+
+    <script>
+        // URLs de los servicios
+        const REST_API_URL = 'http://localhost:8080/cursos';
+        const SOAP_API_URL = 'http://localhost:7789/'; // Puerto del servicio Python
+
+        // --- LÓGICA PARA CURSOS (REST) ---
+        const formCurso = document.getElementById('form-curso');
+        const cursosLista = document.getElementById('cursos-lista');
+        const btnEditar = document.getElementById('btn-editar-curso');
+
+        // Función para obtener y mostrar todos los cursos
+        async function fetchCursos() {
+            try {
+                const response = await fetch(REST_API_URL);
+                if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                const cursos = await response.json();
+                cursosLista.textContent = JSON.stringify(cursos, null, 2);
+            } catch (error) {
+                cursosLista.textContent = `Error al cargar cursos: ${error}`;
+            }
+        }
+
+        // Registrar o Editar un curso
+        formCurso.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('curso-id').value;
+            const curso = {
+                nombre: document.getElementById('curso-nombre').value,
+                fecha_inicio: document.getElementById('curso-fecha').value,
+                creditos: parseInt(document.getElementById('curso-creditos').value, 10)
+            };
+
+            const method = id ? 'PUT' : 'POST';
+            const url = id ? `${REST_API_URL}/${id}` : REST_API_URL;
+
+            try {
+                const response = await fetch(url, {
+                    method: method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(curso)
+                });
+                if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                
+                alert(`Curso ${id ? 'editado' : 'registrado'} con éxito!`);
+                formCurso.reset();
+                document.getElementById('curso-id').value = '';
+                fetchCursos(); // Recargar lista
+            } catch (error) {
+                alert(`Error al ${id ? 'editar' : 'registrar'} curso: ${error}`);
+            }
+        });
+        
+        // El botón de editar es solo un alias para el submit, asumiendo que un ID ya fue cargado
+        btnEditar.addEventListener('click', () => formCurso.requestSubmit());
+
+
+        // --- LÓGICA PARA ALUMNOS (SOAP) ---
+        const formRegistrarAlumno = document.getElementById('form-registrar-alumno');
+        const formEliminarAlumnos = document.getElementById('form-eliminar-alumnos');
+        const soapResponse = document.getElementById('soap-response');
+
+        // Registrar un alumno
+        formRegistrarAlumno.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const nombre = document.getElementById('alumno-nombre').value;
+            const matricula = document.getElementById('alumno-matricula').value;
+            const carrera = document.getElementById('alumno-carrera').value;
+
+            // Construcción manual del XML de la solicitud SOAP
+            const soapRequest = `
+                <soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:uav="uav.alumnos.soap">
+                   <soapenv:Header/>
+                   <soapenv:Body>
+                      <uav:registrar_alumno>
+                         <uav:nombre>${nombre}</uav:nombre>
+                         <uav:matricula>${matricula}</uav:matricula>
+                         <uav:carrera>${carrera}</uav:carrera>
+                      </uav:registrar_alumno>
+                   </soapenv:Body>
+                </soapenv:Envelope>`;
+
+            await sendSoapRequest(soapRequest, 'registrar_alumno');
+            formRegistrarAlumno.reset();
+        });
+
+        // Eliminar alumnos
+        formEliminarAlumnos.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const matriculas = document.getElementById('eliminar-matriculas').value.split(',')
+                                     .map(m => m.trim()).filter(m => m);
+            
+            const matriculasXml = matriculas.map(m => `<uav:string>${m}</uav:string>`).join('');
+
+            const soapRequest = `
+                <soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:uav="uav.alumnos.soap">
+                   <soapenv:Header/>
+                   <soapenv:Body>
+                      <uav:eliminar_alumnos>
+                         <uav:matriculas>
+                            ${matriculasXml}
+                         </uav:matriculas>
+                      </uav:eliminar_alumnos>
+                   </soapenv:Body>
+                </soapenv:Envelope>`;
+            
+            await sendSoapRequest(soapRequest, 'eliminar_alumnos');
+            formEliminarAlumnos.reset();
+        });
+
+        // Función genérica para enviar solicitudes SOAP
+        async function sendSoapRequest(xmlBody, soapAction) {
+            soapResponse.textContent = 'Enviando...';
+            try {
+                const response = await fetch(SOAP_API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'text/xml; charset=utf-8',
+                        'SOAPAction': `"${soapAction}"`
+                    },
+                    body: xmlBody
+                });
+
+                const responseText = await response.text();
+                if (!response.ok) {
+                    // Intentar extraer el mensaje de error del XML de la falla SOAP
+                    const faultString = responseText.match(/<faultstring>(.*?)<\/faultstring>/);
+                    throw new Error(faultString ? faultString[1] : `HTTP Error ${response.status}`);
+                }
+                
+                // Formatear el XML para mostrarlo bonito
+                const parser = new DOMParser();
+                const xmlDoc = parser.parseFromString(responseText, "application/xml");
+                const serializer = new XMLSerializer();
+                const formattedXml = serializer.serializeToString(xmlDoc.documentElement);
+                
+                soapResponse.textContent = formatXml(responseText);
+
+            } catch (error) {
+                soapResponse.textContent = `Error en la operación SOAP: ${error}`;
+            }
+        }
+        
+        // Función simple para indentar XML
+        function formatXml(xml) {
+            let formatted = '', indent = '';
+            const tab = '  ';
+            xml.split(/>\s*</).forEach(node => {
+                if (node.match(/^\/\w/)) indent = indent.substring(tab.length);
+                formatted += indent + '<' + node + '>\r\n';
+                if (node.match(/^<?\w[^>]*[^\/]$/)) indent += tab;
+            });
+            return formatted.substring(1, formatted.length - 3);
+        }
+
+        // Carga inicial de datos
+        document.addEventListener('DOMContentLoaded', () => {
+            fetchCursos();
+        });
+    </script>
+
+</body>
+</html>
