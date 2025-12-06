@@ -44,4 +44,10 @@ public class CursoController {
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
+
+    @GetMapping("/buscar")
+    public ResponseEntity<List<Curso>> buscarCursos(@RequestParam("query") String query) {
+        List<Curso> cursos = cursoService.buscarCursos(query);
+        return ResponseEntity.ok(cursos);
+    }
 }

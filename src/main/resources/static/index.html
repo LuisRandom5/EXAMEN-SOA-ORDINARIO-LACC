@@ -14,11 +14,13 @@
         }
         button {
             padding: 10px 15px; border: none; background-color: #0056b3; color: white; border-radius: 4px; cursor: pointer;
-            transition: background-color 0.3s;
+            transition: background-color 0.3s; margin-right: 5px;
         }
         button:hover { background-color: #004494; }
         pre { background-color: #eee; padding: 10px; border-radius: 4px; white-space: pre-wrap; word-wrap: break-word; }
-        .results-header { font-weight: bold; margin-top: 15px; }
+        .results-header { font-weight: bold; margin-top: 15px; border-bottom: 1px solid #ccc; padding-bottom: 5px; margin-bottom: 10px;}
+        .curso-item, .search-result-item { border: 1px solid #ddd; padding: 10px; border-radius: 4px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+        .search-container { margin-top: 20px; }
     </style>
 </head>
 <body>
@@ -36,9 +38,18 @@
                 <input type="number" id="curso-creditos" placeholder="Créditos" required><br>
                 <button type="submit">Registrar Curso</button>
                 <button type="button" id="btn-editar-curso" style="background-color: #ff8c00;">Editar Curso</button>
+                 <button type="button" id="btn-clear-form" style="background-color: #6c757d;">Limpiar</button>
             </form>
+            
+            <div class="search-container">
+                <h3>Buscar para Editar</h3>
+                <input type="text" id="search-query" placeholder="Buscar por nombre o fecha (YYYY-MM-DD)">
+                <button type="button" id="btn-buscar">Buscar Curso</button>
+                <div id="search-results" style="margin-top: 10px;"></div>
+            </div>
+
             <div class="results-header">Cursos Actuales:</div>
-            <pre id="cursos-lista">Cargando...</pre>
+            <div id="cursos-lista">Cargando...</div>
         </div>
 
         <!-- Módulo de Alumnos (SOAP) -->
@@ -62,30 +73,76 @@
 
     <script>
         // URLs de los servicios
-        const REST_API_URL = 'http://localhost:8080/cursos';
+        const REST_API_URL = '/cursos'; // URL relativa para funcionar en cualquier entorno
         const SOAP_API_URL = 'http://localhost:7789/'; // Puerto del servicio Python
 
         // --- LÓGICA PARA CURSOS (REST) ---
         const formCurso = document.getElementById('form-curso');
         const cursosLista = document.getElementById('cursos-lista');
         const btnEditar = document.getElementById('btn-editar-curso');
+        const btnBuscar = document.getElementById('btn-buscar');
+        const searchResultsDiv = document.getElementById('search-results');
+        const btnClearForm = document.getElementById('btn-clear-form');
 
-        // Función para obtener y mostrar todos los cursos
+        // Función para limpiar el formulario
+        function limpiarFormulario() {
+            formCurso.reset();
+            document.getElementById('curso-id').value = '';
+        }
+
+        // Función para poblar el formulario con datos de un curso
+        function seleccionarCurso(curso) {
+            document.getElementById('curso-id').value = curso.id;
+            document.getElementById('curso-nombre').value = curso.nombre;
+            document.getElementById('curso-fecha').value = curso.fecha_inicio;
+            document.getElementById('curso-creditos').value = curso.creditos;
+            searchResultsDiv.innerHTML = ''; // Limpiar resultados de búsqueda
+        }
+
+        // Función para obtener y mostrar todos los cursos de forma legible
         async function fetchCursos() {
             try {
                 const response = await fetch(REST_API_URL);
                 if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
                 const cursos = await response.json();
-                cursosLista.textContent = JSON.stringify(cursos, null, 2);
+                
+                cursosLista.innerHTML = ''; // Limpiar lista anterior
+                if (cursos.length === 0) {
+                    cursosLista.textContent = 'No hay cursos registrados.';
+                    return;
+                }
+                
+                cursos.forEach(curso => {
+                    const item = document.createElement('div');
+                    item.className = 'curso-item';
+                    item.innerHTML = `
+                        <span>
+                            <strong>${curso.nombre}</strong> (ID: ${curso.id}) - 
+                            Fecha: ${curso.fecha_inicio} - Créditos: ${curso.creditos}
+                        </span>
+                        <button class="btn-seleccionar-lista">Seleccionar para Editar</button>
+                    `;
+                    item.querySelector('.btn-seleccionar-lista').onclick = () => seleccionarCurso(curso);
+                    cursosLista.appendChild(item);
+                });
+
             } catch (error) {
                 cursosLista.textContent = `Error al cargar cursos: ${error}`;
             }
         }
+        
+        // --- Eventos del formulario de Cursos ---
 
-        // Registrar o Editar un curso
+        // Registrar o Editar un curso (al hacer submit)
         formCurso.addEventListener('submit', async (e) => {
             e.preventDefault();
             const id = document.getElementById('curso-id').value;
+            // El botón de editar explícitamente requiere un ID
+            if (e.submitter.id === 'btn-editar-curso' && !id) {
+                alert('Para editar, primero debe buscar y seleccionar un curso.');
+                return;
+            }
+
             const curso = {
                 nombre: document.getElementById('curso-nombre').value,
                 fecha_inicio: document.getElementById('curso-fecha').value,
@@ -104,31 +161,74 @@
                 if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
                 
                 alert(`Curso ${id ? 'editado' : 'registrado'} con éxito!`);
-                formCurso.reset();
-                document.getElementById('curso-id').value = '';
+                limpiarFormulario();
                 fetchCursos(); // Recargar lista
             } catch (error) {
                 alert(`Error al ${id ? 'editar' : 'registrar'} curso: ${error}`);
             }
         });
         
-        // El botón de editar es solo un alias para el submit, asumiendo que un ID ya fue cargado
-        btnEditar.addEventListener('click', () => formCurso.requestSubmit());
+        // El botón de editar ahora tiene su propio listener para evitar submits accidentales
+        btnEditar.addEventListener('click', () => {
+             const id = document.getElementById('curso-id').value;
+             if (!id) {
+                alert('Para editar, primero debe buscar y seleccionar un curso.');
+                return;
+            }
+            formCurso.requestSubmit(btnEditar);
+        });
 
+        // Botón para limpiar formulario
+        btnClearForm.addEventListener('click', limpiarFormulario);
+
+        // --- Lógica de Búsqueda de Cursos ---
+        btnBuscar.addEventListener('click', async () => {
+            const query = document.getElementById('search-query').value;
+            if (!query) {
+                searchResultsDiv.innerHTML = '<p>Por favor, ingrese un término de búsqueda.</p>';
+                return;
+            }
+
+            searchResultsDiv.innerHTML = 'Buscando...';
+            try {
+                const response = await fetch(`${REST_API_URL}/buscar?query=${encodeURIComponent(query)}`);
+                if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                const cursos = await response.json();
+
+                searchResultsDiv.innerHTML = ''; // Limpiar
+                if (cursos.length === 0) {
+                    searchResultsDiv.innerHTML = '<p>No se encontraron cursos.</p>';
+                    return;
+                }
+
+                cursos.forEach(curso => {
+                    const item = document.createElement('div');
+                    item.className = 'search-result-item';
+                    item.innerHTML = `
+                        <span>${curso.nombre} - ${curso.fecha_inicio}</span>
+                        <button class="btn-seleccionar">Seleccionar</button>
+                    `;
+                    // Al hacer clic en seleccionar, poblamos el formulario de arriba
+                    item.querySelector('.btn-seleccionar').addEventListener('click', () => seleccionarCurso(curso));
+                    searchResultsDiv.appendChild(item);
+                });
+
+            } catch (error) {
+                searchResultsDiv.innerHTML = `<p>Error en la búsqueda: ${error}</p>`;
+            }
+        });
 
         // --- LÓGICA PARA ALUMNOS (SOAP) ---
+        // (El código SOAP se mantiene igual que antes)
         const formRegistrarAlumno = document.getElementById('form-registrar-alumno');
         const formEliminarAlumnos = document.getElementById('form-eliminar-alumnos');
         const soapResponse = document.getElementById('soap-response');
 
-        // Registrar un alumno
         formRegistrarAlumno.addEventListener('submit', async (e) => {
             e.preventDefault();
             const nombre = document.getElementById('alumno-nombre').value;
             const matricula = document.getElementById('alumno-matricula').value;
             const carrera = document.getElementById('alumno-carrera').value;
-
-            // Construcción manual del XML de la solicitud SOAP
             const soapRequest = `
                 <soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:uav="uav.alumnos.soap">
                    <soapenv:Header/>
@@ -140,69 +240,46 @@
                       </uav:registrar_alumno>
                    </soapenv:Body>
                 </soapenv:Envelope>`;
-
             await sendSoapRequest(soapRequest, 'registrar_alumno');
             formRegistrarAlumno.reset();
         });
 
-        // Eliminar alumnos
         formEliminarAlumnos.addEventListener('submit', async (e) => {
             e.preventDefault();
-            const matriculas = document.getElementById('eliminar-matriculas').value.split(',')
-                                     .map(m => m.trim()).filter(m => m);
-            
+            const matriculas = document.getElementById('eliminar-matriculas').value.split(',').map(m => m.trim()).filter(m => m);
             const matriculasXml = matriculas.map(m => `<uav:string>${m}</uav:string>`).join('');
-
             const soapRequest = `
                 <soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:uav="uav.alumnos.soap">
                    <soapenv:Header/>
                    <soapenv:Body>
                       <uav:eliminar_alumnos>
-                         <uav:matriculas>
-                            ${matriculasXml}
-                         </uav:matriculas>
+                         <uav:matriculas>${matriculasXml}</uav:matriculas>
                       </uav:eliminar_alumnos>
                    </soapenv:Body>
                 </soapenv:Envelope>`;
-            
             await sendSoapRequest(soapRequest, 'eliminar_alumnos');
             formEliminarAlumnos.reset();
         });
 
-        // Función genérica para enviar solicitudes SOAP
         async function sendSoapRequest(xmlBody, soapAction) {
             soapResponse.textContent = 'Enviando...';
             try {
                 const response = await fetch(SOAP_API_URL, {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'text/xml; charset=utf-8',
-                        'SOAPAction': `"${soapAction}"`
-                    },
+                    headers: { 'Content-Type': 'text/xml; charset=utf-8', 'SOAPAction': `"${soapAction}"` },
                     body: xmlBody
                 });
-
                 const responseText = await response.text();
                 if (!response.ok) {
-                    // Intentar extraer el mensaje de error del XML de la falla SOAP
                     const faultString = responseText.match(/<faultstring>(.*?)<\/faultstring>/);
                     throw new Error(faultString ? faultString[1] : `HTTP Error ${response.status}`);
                 }
-                
-                // Formatear el XML para mostrarlo bonito
-                const parser = new DOMParser();
-                const xmlDoc = parser.parseFromString(responseText, "application/xml");
-                const serializer = new XMLSerializer();
-                const formattedXml = serializer.serializeToString(xmlDoc.documentElement);
-                
                 soapResponse.textContent = formatXml(responseText);
-
             } catch (error) {
                 soapResponse.textContent = `Error en la operación SOAP: ${error}`;
             }
         }
         
-        // Función simple para indentar XML
         function formatXml(xml) {
             let formatted = '', indent = '';
             const tab = '  ';
@@ -215,9 +292,7 @@
         }
 
         // Carga inicial de datos
-        document.addEventListener('DOMContentLoaded', () => {
-            fetchCursos();
-        });
+        document.addEventListener('DOMContentLoaded', fetchCursos);
     </script>
 
 </body>

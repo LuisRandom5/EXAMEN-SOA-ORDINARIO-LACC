@@ -44,4 +44,9 @@ public class CursoService {
     public Optional<Curso> obtenerPorId(Long id) {
         return cursoRepository.findById(id);
     }
+
+    @Transactional(readOnly = true)
+    public List<Curso> buscarCursos(String query) {
+        return cursoRepository.searchByNombreOrFecha(query);
+    }
 }
