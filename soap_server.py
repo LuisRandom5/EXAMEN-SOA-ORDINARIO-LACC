@@ -28,7 +28,6 @@ DB_CONFIG = {
 }
 
 def get_db_connection():
-    """Crea y retorna una conexión a la base de datos."""
     try:
         logging.info(f"Conectando a la BD en {DB_CONFIG['host']}:{DB_CONFIG['port']}...")
         conn = mysql.connector.connect(**DB_CONFIG)
@@ -49,10 +48,6 @@ class Alumno(ComplexModel):
 class ServicioMatricula(ServiceBase):
     @rpc(Unicode(30), Unicode(30), Unicode(50), _returns=Alumno)
     def registrar_alumno(ctx, nombre, matricula, carrera):
-        """
-        Registra un nuevo alumno en la base de datos.
-        Devuelve el objeto Alumno creado.
-        """
         conn = get_db_connection()
         if not conn:
             raise Exception("No se pudo conectar a la base de datos.")
@@ -85,11 +80,6 @@ class ServicioMatricula(ServiceBase):
 
     @rpc(Iterable(String), _returns=Integer)
     def eliminar_alumnos(ctx, matriculas):
-        """
-        Elimina alumnos basados en una lista de matrículas.
-        Lógica: Primero consulta si existen, luego los elimina.
-        Devuelve el número de alumnos eliminados.
-        """
         conn = get_db_connection()
         if not conn:
             raise Exception("No se pudo conectar a la base de datos.")
@@ -98,8 +88,6 @@ class ServicioMatricula(ServiceBase):
         matriculas_a_eliminar = []
         
         try:
-            # 1. Consultar qué matrículas de la lista existen
-            # Creamos un placeholder %s por cada matrícula en la lista
             placeholders = ','.join(['%s'] * len(matriculas))
             query_existencia = f"SELECT matricula FROM alumnos WHERE matricula IN ({placeholders})"
             
@@ -112,7 +100,6 @@ class ServicioMatricula(ServiceBase):
                 logging.info("Ninguna de las matrículas proporcionadas existe.")
                 return 0
 
-            # 2. Eliminar solo las matrículas que existen
             placeholders_eliminar = ','.join(['%s'] * len(matriculas_a_eliminar))
             query_eliminar = f"DELETE FROM alumnos WHERE matricula IN ({placeholders_eliminar})"
             

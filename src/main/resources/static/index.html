@@ -22,11 +22,9 @@
   </style>
 </head>
 <body>
-
 <div class="container">
   <div class="module">
     <h2>📚 Gestión Cursos (REST)</h2>
-
     <div class="search-box">
       <label><strong>1. Buscar Curso (por Nombre o Fecha)</strong></label>
       <div style="display: flex; gap: 5px;">
@@ -38,21 +36,18 @@
         <tbody id="body-resultados"></tbody>
       </table>
     </div>
-
     <form id="form-curso">
       <label><strong>2. Editar / Registrar</strong></label>
       <input type="hidden" id="curso-id">
       <input type="text" id="curso-nombre" placeholder="Nombre del Curso" required>
       <input type="date" id="curso-fecha" required>
       <input type="number" id="curso-creditos" placeholder="Créditos" required>
-
       <div style="display: flex; gap: 10px;">
         <button type="submit" id="btn-guardar" class="btn-success">Registrar Nuevo</button>
         <button type="button" onclick="limpiarFormulario()" style="background: #95a5a6; color: white; border:none;">Limpiar</button>
       </div>
     </form>
   </div>
-
   <div class="module">
     <h2>🎓 Gestión Alumnos (SOAP)</h2>
     <form id="form-registrar-alumno">
@@ -62,44 +57,32 @@
       <input type="text" id="alumno-carrera" placeholder="Carrera" required>
       <button type="submit" class="btn-primary">Registrar Alumno</button>
     </form>
-
     <hr>
-
     <form id="form-eliminar-alumnos">
       <h3>Eliminar</h3>
       <p style="font-size: 0.8em; color: #666;">Requisito: Consultar antes de eliminar (Backend)</p>
       <input type="text" id="eliminar-matriculas" placeholder="Matrículas (ej: S21, S22)" required>
       <button type="submit" class="btn-danger">Eliminar Alumnos</button>
     </form>
-
     <h3>Consola SOAP:</h3>
     <pre id="soap-response">Esperando acción...</pre>
   </div>
 </div>
-
 <script>
-  // --- CONFIGURACIÓN ---
   const API_REST = 'http://localhost:8080/cursos';
   const API_SOAP = 'http://localhost:7789/';
-
-  // --- LÓGICA REST (JAVA) ---
-
-  // 1. Buscar Cursos
   async function buscarCurso() {
     const query = document.getElementById('busqueda-curso').value;
     if(!query) return alert("Escribe algo para buscar");
-
     try {
       const res = await fetch(`${API_REST}/buscar?query=${query}`);
       const data = await res.json();
       const tbody = document.getElementById('body-resultados');
       tbody.innerHTML = '';
-
       if(data.length === 0) {
         tbody.innerHTML = '<tr><td colspan="3">No se encontraron cursos.</td></tr>';
         return;
       }
-
       data.forEach(curso => {
         const tr = document.createElement('tr');
         tr.innerHTML = `
@@ -113,19 +96,15 @@
       alert("Error al buscar: Asegúrate que el Backend Java esté corriendo.");
     }
   }
-
-  // 2. Seleccionar para editar
   function seleccionarCurso(curso) {
     document.getElementById('curso-id').value = curso.id;
     document.getElementById('curso-nombre').value = curso.nombre;
     document.getElementById('curso-fecha').value = curso.fecha_inicio || curso.fechaInicio; // Manejo de variaciones en JSON
     document.getElementById('curso-creditos').value = curso.creditos;
-
     const btn = document.getElementById('btn-guardar');
     btn.textContent = "Guardar Cambios (Editar)";
     btn.className = "btn-warning";
   }
-
   function limpiarFormulario() {
     document.getElementById('form-curso').reset();
     document.getElementById('curso-id').value = '';
@@ -133,28 +112,22 @@
     btn.textContent = "Registrar Nuevo";
     btn.className = "btn-success";
   }
-
-  // 3. Registrar o Editar (Submit)
   document.getElementById('form-curso').addEventListener('submit', async (e) => {
     e.preventDefault();
     const id = document.getElementById('curso-id').value;
-
     const cursoData = {
       nombre: document.getElementById('curso-nombre').value,
       fecha_inicio: document.getElementById('curso-fecha').value,
       creditos: document.getElementById('curso-creditos').value
     };
-
     const url = id ? `${API_REST}/${id}` : API_REST;
     const method = id ? 'PUT' : 'POST';
-
     try {
       const res = await fetch(url, {
         method: method,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(cursoData)
       });
-
       if(res.ok) {
         alert(id ? "Curso editado correctamente" : "Curso registrado correctamente");
         limpiarFormulario();
@@ -166,37 +139,27 @@
       alert("Error de conexión con Java");
     }
   });
-
-  // --- LÓGICA SOAP (PYTHON) ---
-  // (Tu lógica SOAP original estaba bien, solo la integro aquí)
-
   document.getElementById('form-registrar-alumno').addEventListener('submit', async (e) => {
     e.preventDefault();
     const n = document.getElementById('alumno-nombre').value;
     const m = document.getElementById('alumno-matricula').value;
     const c = document.getElementById('alumno-carrera').value;
-
     const xml = `<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:uav="uav.alumnos.soap">
            <soapenv:Header/><soapenv:Body><uav:registrar_alumno>
              <uav:nombre>${n}</uav:nombre><uav:matricula>${m}</uav:matricula><uav:carrera>${c}</uav:carrera>
            </uav:registrar_alumno></soapenv:Body></soapenv:Envelope>`;
-
     enviarSOAP(xml, 'registrar_alumno');
   });
-
   document.getElementById('form-eliminar-alumnos').addEventListener('submit', async (e) => {
     e.preventDefault();
     const mats = document.getElementById('eliminar-matriculas').value.split(',').map(s=>s.trim());
     const items = mats.map(m => `<uav:string>${m}</uav:string>`).join('');
-
     const xml = `<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:uav="uav.alumnos.soap">
            <soapenv:Header/><soapenv:Body><uav:eliminar_alumnos>
              <uav:matriculas>${items}</uav:matriculas>
            </uav:eliminar_alumnos></soapenv:Body></soapenv:Envelope>`;
-
     enviarSOAP(xml, 'eliminar_alumnos');
   });
-
   async function enviarSOAP(xml, action) {
     const display = document.getElementById('soap-response');
     display.textContent = "Enviando...";
@@ -213,6 +176,5 @@
     }
   }
 </script>
-
 </body>
 </html>

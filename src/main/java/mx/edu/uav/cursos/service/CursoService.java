@@ -17,7 +17,6 @@ public class CursoService {
 
     @Transactional
     public Curso registrarCurso(Curso curso) {
-        // Opcional: añadir validación para no duplicar cursos por nombre
         if (cursoRepository.findByNombre(curso.getNombre()).isPresent()) {
             throw new IllegalStateException("Ya existe un curso con el nombre: " + curso.getNombre());
         }
