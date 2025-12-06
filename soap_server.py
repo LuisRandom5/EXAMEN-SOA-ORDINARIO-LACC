@@ -1,6 +1,3 @@
-# soap_server.py
-# Necesita: pip install spyne mysql-connector-python werkzeug
-
 import logging
 import os
 from datetime import datetime
@@ -12,13 +9,9 @@ from werkzeug.serving import run_simple
 from werkzeug.wrappers import Request, Response
 import mysql.connector
 
-# --- Configuración de Logging ---
 logging.basicConfig(level=logging.INFO)
 logging.getLogger('spyne.protocol.xml').setLevel(logging.INFO)
 
-# --- Configuración de la Base de Datos ---
-# Lee las credenciales de variables de entorno. Ideal para producción (p.ej. Railway).
-# Los valores después de ':' son por defecto, para desarrollo local.
 DB_CONFIG = {
     'host': os.environ.get('DB_HOST', 'localhost'),
     'port': int(os.environ.get('DB_PORT', 3306)),
@@ -36,7 +29,6 @@ def get_db_connection():
         logging.error(f"Error de conexión a la BD: {err}")
         return None
 
-# --- Definición del Modelo de Datos para Spyne ---
 class Alumno(ComplexModel):
     __namespace__ = 'uav.alumnos'
     id = Integer
@@ -44,7 +36,6 @@ class Alumno(ComplexModel):
     matricula = Unicode(30)
     carrera = Unicode(50)
 
-# --- Definición del Servicio SOAP ---
 class ServicioMatricula(ServiceBase):
     @rpc(Unicode(30), Unicode(30), Unicode(50), _returns=Alumno)
     def registrar_alumno(ctx, nombre, matricula, carrera):
@@ -54,12 +45,10 @@ class ServicioMatricula(ServiceBase):
         
         cursor = conn.cursor(dictionary=True)
         try:
-            # Verificar si la matrícula ya existe
             cursor.execute("SELECT * FROM alumnos WHERE matricula = %s", (matricula,))
             if cursor.fetchone():
                 raise ValueError(f"La matrícula '{matricula}' ya existe.")
 
-            # Insertar nuevo alumno
             query = "INSERT INTO alumnos (nombre, matricula, carrera) VALUES (%s, %s, %s)"
             cursor.execute(query, (nombre, matricula, carrera))
             conn.commit()
@@ -67,7 +56,6 @@ class ServicioMatricula(ServiceBase):
             new_id = cursor.lastrowid
             logging.info(f"Alumno registrado con ID: {new_id}")
 
-            # Devolver el objeto creado
             return Alumno(id=new_id, nombre=nombre, matricula=matricula, carrera=carrera)
 
         except Exception as e:
@@ -119,14 +107,11 @@ class ServicioMatricula(ServiceBase):
             cursor.close()
             conn.close()
 
-
-# --- Middleware para manejar CORS ---
 class CorsMiddleware:
     def __init__(self, app):
         self.app = app
 
     def __call__(self, environ, start_response):
-        # Manejar la solicitud pre-vuelo (preflight) de CORS
         if environ['REQUEST_METHOD'] == 'OPTIONS':
             headers = [
                 ('Access-Control-Allow-Origin', '*'),
@@ -136,21 +121,18 @@ class CorsMiddleware:
             start_response('204 No Content', headers)
             return []
 
-        # Para la solicitud POST principal, añadimos el header a la respuesta
         def custom_start_response(status, headers, exc_info=None):
             headers.append(('Access-Control-Allow-Origin', '*'))
             return start_response(status, headers, exc_info)
 
         return self.app(environ, custom_start_response)
 
-# --- Creación de la Aplicación Spyne y el Servidor WSGI ---
 application = Application([ServicioMatricula],
     tns='uav.alumnos.soap',
     in_protocol=Soap11(validator='lxml'),
     out_protocol=Soap11()
 )
 
-# Envolvemos la aplicación WSGI de Spyne con nuestro middleware de CORS
 wsgi_app = WsgiApplication(application)
 cors_app = CorsMiddleware(wsgi_app)
 
