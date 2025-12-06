@@ -1,180 +1,272 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Plataforma Unificada - UAV</title>
-  <style>
-    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 20px; background-color: #f0f2f5; }
-    .container { display: flex; gap: 20px; max-width: 1200px; margin: 0 auto; }
-    .module { flex: 1; background: white; padding: 25px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
-    h2 { color: #2c3e50; border-bottom: 2px solid #eee; padding-bottom: 10px; }
-    input, button { width: 100%; padding: 10px; margin: 5px 0; border-radius: 5px; border: 1px solid #ccc; box-sizing: border-box; }
-    button { cursor: pointer; font-weight: bold; }
-    .btn-primary { background-color: #3498db; color: white; border: none; }
-    .btn-warning { background-color: #f39c12; color: white; border: none; }
-    .btn-danger { background-color: #e74c3c; color: white; border: none; }
-    .btn-success { background-color: #27ae60; color: white; border: none; }
-    .search-box { background: #e8f6f3; padding: 15px; border-radius: 5px; margin-bottom: 15px; border: 1px solid #d1f2eb; }
-    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-    th, td { padding: 8px; border-bottom: 1px solid #eee; text-align: left; font-size: 0.9em; }
-    pre { background: #2c3e50; color: #ecf0f1; padding: 10px; border-radius: 5px; overflow-x: auto; }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EXAMEN-SOA-ORDINARIO-LACC</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f4f4f4;
+            color: #333;
+        }
+        header {
+            background-color: #333;
+            color: #fff;
+            padding: 1rem 0;
+            text-align: center;
+        }
+        .container {
+            width: 80%;
+            margin: auto;
+            overflow: hidden;
+            padding: 2rem 0;
+        }
+        .module {
+            background: #fff;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            border-radius: 5px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+        h2 {
+            color: #333;
+            border-bottom: 2px solid #333;
+            padding-bottom: 0.5rem;
+        }
+        input[type="text"], input[type="date"], input[type="number"], button {
+            width: 100%;
+            padding: 0.8rem;
+            margin: 0.5rem 0;
+            border-radius: 5px;
+            border: 1px solid #ddd;
+            box-sizing: border-box;
+        }
+        button {
+            cursor: pointer;
+            font-weight: bold;
+            color: #fff;
+        }
+        .btn-primary { background-color: #0056b3; }
+        .btn-warning { background-color: #ff8c00; }
+        .btn-danger { background-color: #dc3545; }
+        .btn-success { background-color: #28a745; }
+        .search-box {
+            background: #e9ecef;
+            padding: 1rem;
+            border-radius: 5px;
+            margin-bottom: 1rem;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+        }
+        th, td {
+            padding: 0.8rem;
+            border-bottom: 1px solid #ddd;
+            text-align: left;
+        }
+        pre {
+            background: #333;
+            color: #f4f4f4;
+            padding: 1rem;
+            border-radius: 5px;
+            overflow-x: auto;
+        }
+    </style>
 </head>
 <body>
+
+<header>
+    <h1>Plataforma de Gestión Académica</h1>
+</header>
+
 <div class="container">
-  <div class="module">
-    <h2>📚 Gestión Cursos (REST)</h2>
-    <div class="search-box">
-      <label><strong>1. Buscar Curso (por Nombre o Fecha)</strong></label>
-      <div style="display: flex; gap: 5px;">
-        <input type="text" id="busqueda-curso" placeholder="Ej: Java o 2024-08-12">
-        <button onclick="buscarCurso()" class="btn-primary" style="width: auto;">🔍</button>
-      </div>
-      <table id="tabla-resultados">
-        <thead><tr><th>Curso</th><th>Fecha</th><th>Acción</th></tr></thead>
-        <tbody id="body-resultados"></tbody>
-      </table>
+    <div class="module">
+        <h2>📚 Gestión de Cursos (REST)</h2>
+        <div class="search-box">
+            <label><strong>Buscar Curso por Nombre o Fecha</strong></label>
+            <div style="display: flex; gap: 5px;">
+                <input type="text" id="busqueda-curso" placeholder="Ej: Programación Avanzada o 2024-09-01">
+                <button onclick="buscarCurso()" class="btn-primary" style="width: auto;">🔍 Buscar</button>
+            </div>
+            <table id="tabla-resultados">
+                <thead><tr><th>Curso</th><th>Fecha de Inicio</th><th>Acción</th></tr></thead>
+                <tbody id="body-resultados"></tbody>
+            </table>
+        </div>
+        <form id="form-curso">
+            <label><strong>Registrar o Editar Curso</strong></label>
+            <input type="hidden" id="curso-id">
+            <input type="text" id="curso-nombre" placeholder="Nombre del Curso" required>
+            <input type="date" id="curso-fecha" required>
+            <input type="number" id="curso-creditos" placeholder="Créditos del Curso" required>
+            <div style="display: flex; gap: 10px;">
+                <button type="submit" id="btn-guardar" class="btn-success">Registrar Nuevo</button>
+                <button type="button" onclick="limpiarFormulario()" style="background: #6c757d; color: white; border:none;">Limpiar</button>
+            </div>
+        </form>
     </div>
-    <form id="form-curso">
-      <label><strong>2. Editar / Registrar</strong></label>
-      <input type="hidden" id="curso-id">
-      <input type="text" id="curso-nombre" placeholder="Nombre del Curso" required>
-      <input type="date" id="curso-fecha" required>
-      <input type="number" id="curso-creditos" placeholder="Créditos" required>
-      <div style="display: flex; gap: 10px;">
-        <button type="submit" id="btn-guardar" class="btn-success">Registrar Nuevo</button>
-        <button type="button" onclick="limpiarFormulario()" style="background: #95a5a6; color: white; border:none;">Limpiar</button>
-      </div>
-    </form>
-  </div>
-  <div class="module">
-    <h2>🎓 Gestión Alumnos (SOAP)</h2>
-    <form id="form-registrar-alumno">
-      <h3>Registrar</h3>
-      <input type="text" id="alumno-nombre" placeholder="Nombre Completo" required>
-      <input type="text" id="alumno-matricula" placeholder="Matrícula (Única)" required>
-      <input type="text" id="alumno-carrera" placeholder="Carrera" required>
-      <button type="submit" class="btn-primary">Registrar Alumno</button>
-    </form>
-    <hr>
-    <form id="form-eliminar-alumnos">
-      <h3>Eliminar</h3>
-      <p style="font-size: 0.8em; color: #666;">Requisito: Consultar antes de eliminar (Backend)</p>
-      <input type="text" id="eliminar-matriculas" placeholder="Matrículas (ej: S21, S22)" required>
-      <button type="submit" class="btn-danger">Eliminar Alumnos</button>
-    </form>
-    <h3>Consola SOAP:</h3>
-    <pre id="soap-response">Esperando acción...</pre>
-  </div>
+
+    <div class="module">
+        <h2>🎓 Gestión de Alumnos (SOAP)</h2>
+        <form id="form-registrar-alumno">
+            <h3>Registrar Alumno</h3>
+            <input type="text" id="alumno-nombre" placeholder="Nombre Completo del Alumno" required>
+            <input type="text" id="alumno-matricula" placeholder="Matrícula (Ej: S21001)" required>
+            <input type="text" id="alumno-carrera" placeholder="Carrera del Alumno" required>
+            <button type="submit" class="btn-primary">Registrar Alumno</button>
+        </form>
+        <hr>
+        <form id="form-eliminar-alumnos">
+            <h3>Eliminar Alumnos</h3>
+            <p style="font-size: 0.9em; color: #666;">Ingrese matrículas separadas por comas.</p>
+            <input type="text" id="eliminar-matriculas" placeholder="Matrículas a eliminar (ej: S21001,S21002)" required>
+            <button type="submit" class="btn-danger">Eliminar Alumnos</button>
+        </form>
+        <h3>Consola de Respuestas SOAP:</h3>
+        <pre id="soap-response">Esperando acción SOAP...</pre>
+    </div>
 </div>
+
 <script>
-  const API_REST = 'http://localhost:8080/cursos';
-  const API_SOAP = 'http://localhost:7789/';
-  async function buscarCurso() {
-    const query = document.getElementById('busqueda-curso').value;
-    if(!query) return alert("Escribe algo para buscar");
-    try {
-      const res = await fetch(`${API_REST}/buscar?query=${query}`);
-      const data = await res.json();
-      const tbody = document.getElementById('body-resultados');
-      tbody.innerHTML = '';
-      if(data.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="3">No se encontraron cursos.</td></tr>';
-        return;
-      }
-      data.forEach(curso => {
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
+    const API_REST = 'http://localhost:8080/cursos';
+    const API_SOAP = 'http://localhost:7789/';
+
+    async function buscarCurso() {
+        const query = document.getElementById('busqueda-curso').value;
+        if(!query) {
+            alert("Por favor, ingrese un término de búsqueda.");
+            return;
+        }
+        try {
+            const res = await fetch(`${API_REST}/buscar?query=${encodeURIComponent(query)}`);
+            if (!res.ok) throw new Error(`Error del servidor: ${res.status}`);
+            const data = await res.json();
+            const tbody = document.getElementById('body-resultados');
+            tbody.innerHTML = '';
+            if(data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="3">No se encontraron cursos que coincidan con la búsqueda.</td></tr>';
+                return;
+            }
+            data.forEach(curso => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
                     <td>${curso.nombre}</td>
                     <td>${curso.fecha_inicio || curso.fechaInicio}</td>
-                    <td><button onclick='seleccionarCurso(${JSON.stringify(curso)})' class="btn-warning" style="padding: 2px 8px; font-size: 0.8em;">Seleccionar</button></td>
+                    <td><button onclick='seleccionarCurso(${JSON.stringify(curso)})' class="btn-warning" style="padding: 5px 10px; font-size: 0.9em;">Editar</button></td>
                 `;
-        tbody.appendChild(tr);
-      });
-    } catch (e) {
-      alert("Error al buscar: Asegúrate que el Backend Java esté corriendo.");
+                tbody.appendChild(tr);
+            });
+        } catch (e) {
+            alert(`Error al buscar cursos: ${e.message}. Asegúrese de que el backend (Java) esté en ejecución.`);
+        }
     }
-  }
-  function seleccionarCurso(curso) {
-    document.getElementById('curso-id').value = curso.id;
-    document.getElementById('curso-nombre').value = curso.nombre;
-    document.getElementById('curso-fecha').value = curso.fecha_inicio || curso.fechaInicio; // Manejo de variaciones en JSON
-    document.getElementById('curso-creditos').value = curso.creditos;
-    const btn = document.getElementById('btn-guardar');
-    btn.textContent = "Guardar Cambios (Editar)";
-    btn.className = "btn-warning";
-  }
-  function limpiarFormulario() {
-    document.getElementById('form-curso').reset();
-    document.getElementById('curso-id').value = '';
-    const btn = document.getElementById('btn-guardar');
-    btn.textContent = "Registrar Nuevo";
-    btn.className = "btn-success";
-  }
-  document.getElementById('form-curso').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const id = document.getElementById('curso-id').value;
-    const cursoData = {
-      nombre: document.getElementById('curso-nombre').value,
-      fecha_inicio: document.getElementById('curso-fecha').value,
-      creditos: document.getElementById('curso-creditos').value
-    };
-    const url = id ? `${API_REST}/${id}` : API_REST;
-    const method = id ? 'PUT' : 'POST';
-    try {
-      const res = await fetch(url, {
-        method: method,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(cursoData)
-      });
-      if(res.ok) {
-        alert(id ? "Curso editado correctamente" : "Curso registrado correctamente");
-        limpiarFormulario();
-        document.getElementById('body-resultados').innerHTML = ''; // Limpiar búsqueda
-      } else {
-        alert("Error en la operación");
-      }
-    } catch (e) {
-      alert("Error de conexión con Java");
+
+    function seleccionarCurso(curso) {
+        document.getElementById('curso-id').value = curso.id;
+        document.getElementById('curso-nombre').value = curso.nombre;
+        document.getElementById('curso-fecha').value = curso.fecha_inicio || curso.fechaInicio;
+        document.getElementById('curso-creditos').value = curso.creditos;
+        const btn = document.getElementById('btn-guardar');
+        btn.textContent = "Guardar Cambios";
+        btn.className = "btn-warning";
     }
-  });
-  document.getElementById('form-registrar-alumno').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const n = document.getElementById('alumno-nombre').value;
-    const m = document.getElementById('alumno-matricula').value;
-    const c = document.getElementById('alumno-carrera').value;
-    const xml = `<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:uav="uav.alumnos.soap">
+
+    function limpiarFormulario() {
+        document.getElementById('form-curso').reset();
+        document.getElementById('curso-id').value = '';
+        const btn = document.getElementById('btn-guardar');
+        btn.textContent = "Registrar Nuevo";
+        btn.className = "btn-success";
+    }
+
+    document.getElementById('form-curso').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('curso-id').value;
+        const cursoData = {
+            nombre: document.getElementById('curso-nombre').value,
+            fecha_inicio: document.getElementById('curso-fecha').value,
+            creditos: parseInt(document.getElementById('curso-creditos').value, 10)
+        };
+
+        if (isNaN(cursoData.creditos)) {
+            alert("Los créditos deben ser un número válido.");
+            return;
+        }
+
+        const url = id ? `${API_REST}/${id}` : API_REST;
+        const method = id ? 'PUT' : 'POST';
+
+        try {
+            const res = await fetch(url, {
+                method: method,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(cursoData)
+            });
+            if(res.ok) {
+                alert(`Curso ${id ? 'actualizado' : 'registrado'} con éxito.`);
+                limpiarFormulario();
+                document.getElementById('body-resultados').innerHTML = '';
+            } else {
+                const errorData = await res.json();
+                alert(`Error en la operación: ${errorData.message || 'Error desconocido'}`);
+            }
+        } catch (e) {
+            alert(`Error de conexión con el servidor Java: ${e.message}`);
+        }
+    });
+
+    document.getElementById('form-registrar-alumno').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const n = document.getElementById('alumno-nombre').value;
+        const m = document.getElementById('alumno-matricula').value;
+        const c = document.getElementById('alumno-carrera').value;
+        const xml = `<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:uav="uav.alumnos.soap">
            <soapenv:Header/><soapenv:Body><uav:registrar_alumno>
              <uav:nombre>${n}</uav:nombre><uav:matricula>${m}</uav:matricula><uav:carrera>${c}</uav:carrera>
            </uav:registrar_alumno></soapenv:Body></soapenv:Envelope>`;
-    enviarSOAP(xml, 'registrar_alumno');
-  });
-  document.getElementById('form-eliminar-alumnos').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const mats = document.getElementById('eliminar-matriculas').value.split(',').map(s=>s.trim());
-    const items = mats.map(m => `<uav:string>${m}</uav:string>`).join('');
-    const xml = `<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:uav="uav.alumnos.soap">
+        enviarSOAP(xml, 'registrar_alumno');
+    });
+
+    document.getElementById('form-eliminar-alumnos').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const mats = document.getElementById('eliminar-matriculas').value.split(',').map(s => s.trim()).filter(s => s);
+        if (mats.length === 0) {
+            alert("Ingrese al menos una matrícula.");
+            return;
+        }
+        const items = mats.map(m => `<uav:string>${m}</uav:string>`).join('');
+        const xml = `<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:uav="uav.alumnos.soap">
            <soapenv:Header/><soapenv:Body><uav:eliminar_alumnos>
              <uav:matriculas>${items}</uav:matriculas>
            </uav:eliminar_alumnos></soapenv:Body></soapenv:Envelope>`;
-    enviarSOAP(xml, 'eliminar_alumnos');
-  });
-  async function enviarSOAP(xml, action) {
-    const display = document.getElementById('soap-response');
-    display.textContent = "Enviando...";
-    try {
-      const res = await fetch(API_SOAP, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/xml', 'SOAPAction': action },
-        body: xml
-      });
-      const text = await res.text();
-      display.textContent = text; // Muestra el XML de respuesta crudo o formatéalo si prefieres
-    } catch (e) {
-      display.textContent = "Error: Asegúrate de correr 'python soap_server.py'";
+        enviarSOAP(xml, 'eliminar_alumnos');
+    });
+
+    async function enviarSOAP(xml, action) {
+        const display = document.getElementById('soap-response');
+        display.textContent = "Enviando petición SOAP...";
+        try {
+            const res = await fetch(API_SOAP, {
+                method: 'POST',
+                headers: { 
+                    'Content-Type': 'text/xml; charset=utf-8',
+                    'SOAPAction': action 
+                },
+                body: xml
+            });
+            const text = await res.text();
+            // Basic XML formatting for better readability
+            let formattedText = text.replace(/</g, '\n<').replace(/>/g, '>\n').replace(/\n\s*\n/g, '\n');
+            display.textContent = formattedText;
+        } catch (e) {
+            display.textContent = `Error: No se pudo conectar con el servidor SOAP. Asegúrese de que el script 'soap_server.py' esté corriendo en ${API_SOAP}. \n\n${e.message}`;
+        }
     }
-  }
 </script>
 </body>
 </html>

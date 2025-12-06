@@ -9,9 +9,9 @@
         <relativePath/> <!-- lookup parent from repository -->
     </parent>
     <groupId>mx.edu.uav</groupId>
-    <artifactId>gestion-cursos</artifactId>
+    <artifactId>examen-soa-ordinario-lacc</artifactId>
     <version>0.0.1-SNAPSHOT</version>
-    <name>ParcialSOA_UAV</name>
+    <name>EXAMEN-SOA-ORDINARIO-LACC</name>
     <description>ParcialSOA_UAV</description>
     <url/>
     <licenses>
