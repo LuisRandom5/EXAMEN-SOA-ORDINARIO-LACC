@@ -2,6 +2,7 @@
 # Necesita: pip install spyne mysql-connector-python werkzeug
 
 import logging
+import os
 from datetime import datetime
 
 from spyne import Application, rpc, ServiceBase, Iterable, Integer, Unicode, ComplexModel, String
@@ -16,17 +17,20 @@ logging.basicConfig(level=logging.INFO)
 logging.getLogger('spyne.protocol.xml').setLevel(logging.INFO)
 
 # --- Configuración de la Base de Datos ---
-# NOTA: Reemplaza con tus credenciales de MySQL
+# Lee las credenciales de variables de entorno. Ideal para producción (p.ej. Railway).
+# Los valores después de ':' son por defecto, para desarrollo local.
 DB_CONFIG = {
-    'host': 'localhost',
-    'database': 'uav_integracion',
-    'user': 'tu_usuario',
-    'password': 'tu_contraseña'
+    'host': os.environ.get('DB_HOST', 'localhost'),
+    'port': int(os.environ.get('DB_PORT', 3306)),
+    'database': os.environ.get('DB_DATABASE', 'uav_integracion'),
+    'user': os.environ.get('DB_USER', 'tu_usuario'),
+    'password': os.environ.get('DB_PASSWORD', 'tu_contraseña')
 }
 
 def get_db_connection():
     """Crea y retorna una conexión a la base de datos."""
     try:
+        logging.info(f"Conectando a la BD en {DB_CONFIG['host']}:{DB_CONFIG['port']}...")
         conn = mysql.connector.connect(**DB_CONFIG)
         return conn
     except mysql.connector.Error as err:
