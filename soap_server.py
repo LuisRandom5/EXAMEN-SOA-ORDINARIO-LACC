@@ -13,11 +13,11 @@ logging.basicConfig(level=logging.INFO)
 logging.getLogger('spyne.protocol.xml').setLevel(logging.INFO)
 
 DB_CONFIG = {
-    'host': os.environ.get('DB_HOST', 'localhost'),
-    'port': int(os.environ.get('DB_PORT', 3306)),
-    'database': os.environ.get('DB_DATABASE', 'uav_integracion'),
-    'user': os.environ.get('DB_USER', 'tu_usuario'),
-    'password': os.environ.get('DB_PASSWORD', 'tu_contraseña')
+    'host': 'localhost',
+    'port': 3306,
+    'database': 'uav_integracion',
+    'user': 'root',
+    'password': 'root'
 }
 
 def get_db_connection():
